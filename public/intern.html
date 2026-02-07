@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intern Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <section class="dashboard-hero">
+        <h2>Welcome</h2>
+        <p>Submit your projects and track their review status</p>
+    </section>
+
+    <!-- Submit Project -->
+    <div class="card">
+        <h3>Submit New Project</h3>
+        <form id="projectForm">
+            <input id="title" placeholder="Project title" required>
+            <textarea id="description" placeholder="Project description" required></textarea>
+            <button type="submit">Submit Project</button>
+        </form>
+    </div>
+
+    <!-- My Submissions -->
+    <div class="card">
+        <h3>My Submissions</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Project Name</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="myProjects"></tbody>
+        </table>
+    </div>
+
+    <div style="text-align:center; margin:30px;">
+        <button id="logoutBtn">Logout</button>
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const projectForm = document.getElementById("projectForm");
+    const myProjects = document.getElementById("myProjects");
+
+    // ✅ Fetch logged-in user from server session
+    let currentUser;
+    try {
+        const res = await fetch("/api/me", { credentials: "same-origin" });
+        if (!res.ok) {
+            window.location.href = "login.html";
+            return;
+        }
+        currentUser = await res.json();
+        document.querySelector(".dashboard-hero h2").textContent = `Welcome, ${currentUser.email}`;
+    } catch {
+        window.location.href = "login.html";
+        return;
+    }
+
+    // Load projects from server
+    async function loadProjects() {
+        const res = await fetch("/api/projects", { credentials: "same-origin" });
+        if (!res.ok) {
+            alert("Failed to load projects");
+            return;
+        }
+        const projects = await res.json();
+        myProjects.innerHTML = "";
+        projects.forEach(p => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${p.title}</td>
+                <td style="color: green; font-weight: bold;">${p.status}</td>
+            `;
+            myProjects.appendChild(row);
+        });
+    }
+
+    await loadProjects();
+
+    // Submit new project
+    projectForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("title").value.trim();
+        const description = document.getElementById("description").value.trim();
+        if (!title || !description) return alert("Please fill all fields");
+
+        const res = await fetch("/api/projects", {
+            credentials: "same-origin",
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, description })
+        });
+
+        if (!res.ok) {
+            alert("Failed to submit project");
+            return;
+        }
+
+        projectForm.reset();
+        await loadProjects();
+    });
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await fetch("/api/logout", { credentials: "same-origin", method: "POST" });
+        window.location.href = "login.html";
+    });
+});
+</script>
+
+</body>
+</html>

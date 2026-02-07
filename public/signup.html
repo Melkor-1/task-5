@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up | Internee Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section class="dashboard-hero">
+  <h2>Internee Portal</h2>
+  <p>Create your account</p>
+</section>
+
+<div class="auth-card">
+  <h2>Sign Up</h2>
+
+  <input id="email" type="email" placeholder="Email" required>
+  <input id="password" type="password" placeholder="Password" required>
+
+  <button onclick="signup()">Create Account</button>
+  <button class="secondary" onclick="window.location.href='login.html'">
+    Back to Login
+  </button>
+</div>
+
+<script>
+async function signup() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+        alert("Email and password are required");
+        return;
+    }
+
+    try {
+        const res = await fetch("/api/signup", {
+            credentials: "same-origin",
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            alert(data.error || "Signup failed");
+            return;
+        }
+
+        alert("Signup successful! Please log in.");
+        window.location.href = "login.html";
+    } catch (err) {
+        console.error(err);
+        alert("Something went wrong");
+    }
+}
+</script>
+
+</body>
+</html>
